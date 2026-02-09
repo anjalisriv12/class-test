@@ -1,24 +1,164 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub User Search</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 40px;
+    }
+
+    h1 {
+      font-size: 30px;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 300px;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid gray;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 500px;
+      box-shadow: 0px 0px 10px gray;
+      margin-top: 20px;
+    }
+
+    .profile {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .profile img {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 2px solid black;
+    }
+
+    .repos {
+      margin-top: 20px;
+    }
+
+    .repo {
+      background: #111;
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+
+    .error {
+      color: red;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+  </style>
 </head>
+
 <body>
-<h1 id="heading"></h1>
 
-<script>
-    const heading = document.getElementById("heading");
+  <h1>GitHub Search</h1>
 
-    heading.textContent = "Welcome to JavaScript DOM Manipulation";
+  <div class="search-box">
+    <input type="text" id="username" placeholder="Enter GitHub username..." />
+    <button onclick="searchUser()">Search</button>
+  </div>
 
-    heading.style.color = "white";
-    heading.style.backgroundColor = "skyblue";
-    heading.style.textAlign = "center";
-    heading.style.padding = "15px";
-    heading.classList.add("main-heading");
-</script>
+  <div id="result"></div>
+
+  <script>
+    async function searchUser() {
+      let username = document.getElementById("username").value;
+      let resultDiv = document.getElementById("result");
+
+      if (username === "") {
+        resultDiv.innerHTML = "<p class='error'>Please enter a username!</p>";
+        return;
+      }
+
+      try {
+        // Fetch user profile
+        let userResponse = await fetch(`https://api.github.com/users/${username}`);
+
+        if (userResponse.status === 404) {
+          resultDiv.innerHTML = "<p class='error'>User not found (404) ❌</p>";
+          return;
+        }
+
+        let userData = await userResponse.json();
+
+        // Fetch repos (latest 5)
+        let repoResponse = await fetch(`https://api.github.com/users/${username}/repos?sort=created&per_page=5`);
+        let repoData = await repoResponse.json();
+
+        // Display profile info
+        let reposHTML = "";
+        repoData.forEach(repo => {
+          reposHTML += `<div class="repo">${repo.name}</div>`;
+        });
+
+        resultDiv.innerHTML = `
+          <div class="card">
+            <div class="profile">
+              <img src="${userData.avatar_url}" alt="Avatar">
+              <div>
+                <h2>${userData.login}</h2>
+                <p>${userData.bio ? userData.bio : "No bio available"}</p>
+                <p><b>Followers:</b> ${userData.followers}</p>
+                <p><b>Following:</b> ${userData.following}</p>
+              </div>
+            </div>
+
+            <div class="repos">
+              <h3>Latest Repositories</h3>
+              ${reposHTML}
+            </div>
+          </div>
+        `;
+
+      } catch (error) {
+        resultDiv.innerHTML = "<p class='error'>Something went wrong!</p>";
+      }
+    }
+
+    // Enter key support
+    document.getElementById("username").addEventListener("keypress", function (event) {
+      if (event.key === "Enter") {
+        searchUser();
+      }
+    });
+  </script>
 
 </body>
 </html>
